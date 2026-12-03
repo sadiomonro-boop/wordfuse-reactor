@@ -1,0 +1,78 @@
+// Chainspell Reactor — the round state: score, chain, timer, and the
+// rules that judge every submitted word.
+import { WORDS, LETTER_VALUES } from './words.js';
+
+export const ROUND_SECONDS = 90;
+export const TARGET_SCORE = 120;
+export const MIN_WORD = 3;
+
+export function newRound(seed) {
+  return {
+    seed,
+    score: 0,
+    chain: 0, // consecutive chained words; 0 means no chain yet
+    lastLetter: null, // the letter the next word must start with
+    words: [], // { word, points } in the order they were fired
+    best: null, // { word, points } best word so far
+    secondsLeft: ROUND_SECONDS,
+    over: false,
+    started: false,
+  };
+}
+
+// Points for one word: letter values summed, then a length multiplier,
+// then a chain bonus that grows with every linked word.
+export function scoreWord(word, chain) {
+  const letters = word.split('').reduce((sum, ch) => sum + (LETTER_VALUES[ch] ?? 1), 0);
+  const len = word.length;
+  const mult = len <= 3 ? 1 : len === 4 ? 1.5 : len === 5 ? 2 : 2.5;
+  const base = Math.round(letters * mult);
+  return base + chain * 10;
+}
+
+// Rank titles shown at the end of a round.
+export function rankFor(score) {
+  if (score >= 200) return 'Reactor Legend';
+  if (score >= TARGET_SCORE) return 'Reactor Master';
+  if (score >= 70) return 'Chain Adept';
+  if (score >= 30) return 'Apprentice Speller';
+  return 'Reactor Trainee';
+}
+
+// Has the player reached the round target yet?
+export function isTargetReached(state) {
+  return state.score >= TARGET_SCORE;
+}
+
+// How many more points the player needs to reach the target (never
+// negative, so the HUD can show "0 to go" once the target is met).
+export function pointsToTarget(state) {
+  return Math.max(0, TARGET_SCORE - state.score);
+}
+
+// Judge a submitted word. Returns { ok, points, reason }. The chain
+// check comes before the dictionary check, so a word that breaks the
+// chain tells the player exactly which letter it needed.
+export function judgeWord(word, state) {
+  const w = word.toLowerCase();
+  if (w.length < MIN_WORD) return { ok: false, reason: `Too short — words need at least ${MIN_WORD} letters.` };
+  if (state.lastLetter && w[0].toUpperCase() !== state.lastLetter) {
+    return { ok: false, reason: `The chain needs a word starting with ${state.lastLetter}.` };
+  }
+  if (!WORDS.has(w)) return { ok: false, reason: `"${word}" is not in the reactor word list.` };
+  if (state.words.some((entry) => entry.word === w.toUpperCase())) {
+    return { ok: false, reason: `"${word}" was already fired this round.` };
+  }
+  return { ok: true, points: scoreWord(w.toUpperCase(), state.chain) };
+}
+
+// Apply an accepted word to the state and return the points earned.
+export function acceptWord(word, points, state) {
+  const upper = word.toUpperCase();
+  state.words.push({ word: upper, points });
+  state.score += points;
+  state.chain += 1;
+  state.lastLetter = upper[upper.length - 1];
+  if (!state.best || points > state.best.points) state.best = { word: upper, points };
+  return points;
+}
