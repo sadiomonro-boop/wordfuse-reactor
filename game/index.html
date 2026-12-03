@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chainspell Reactor — a word-chain grid game</title>
+<title>Wordfuse Reactor — a word-chain tray game</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <div id="app">
   <header id="topbar">
     <div class="brand">
-      <h1>CHAINSPELL REACTOR</h1>
+      <h1>WORDFUSE REACTOR</h1>
       <p class="tagline">Spell a word. Chain the next one from its last letter. Keep the reactor humming.</p>
     </div>
     <div id="hud">
       <div class="hud-box"><span class="hud-label">TIME</span><span id="timer" class="hud-value">90</span></div>
       <div class="hud-box"><span class="hud-label">SCORE</span><span id="score" class="hud-value">0</span></div>
-      <div class="hud-box"><span class="hud-label">CHAIN</span><span id="chain" class="hud-value">×1</span></div>
-      <div class="hud-box"><span class="hud-label">TARGET</span><span id="target" class="hud-value">120</span></div>
+      <div class="hud-box"><span class="hud-label">CHAIN</span><span id="chain" class="hud-value">0</span></div>
+      <div class="hud-box"><span class="hud-label">TARGET</span><span id="target" class="hud-value">180</span></div>
     </div>
   </header>
 
@@ -25,36 +25,45 @@
     <section id="rules-panel" aria-label="How to play">
       <h2>HOW TO PLAY</h2>
       <ol class="rules">
-        <li><b>Click tiles</b> (or type letters) to spell a word of <b>3+ letters</b>. Each tile can be used once per word.</li>
+        <li><b>Click tiles</b> in the reactor tray (or type letters) to spell a word of <b>3+ letters</b>. Each tile can be used once per word.</li>
         <li>Press <b>Enter</b> or <b>Spell it!</b> to fire the word into the reactor.</li>
         <li><b>The twist — the chain:</b> after your first word, every new word must <b>start with the last letter</b> of the word before it. The glowing letter is the one you need.</li>
-        <li>Spelled tiles <b>fuse away</b> and fresh letters drop in from the top. Longer words and longer chains pay more.</li>
-        <li>You have <b>90 seconds</b>. Reach <b>120 points</b> to become a Reactor Master.</li>
+        <li>Spelled tiles <b>fuse away</b> and fresh letters drop in from the top — always including the letter the chain needs, so a round can never stall. Longer words and longer chains pay more.</li>
+        <li><b>The reactor core:</b> fused letters charge the core. At <b>100%</b> it <b>OVERLOADS</b> for a <b>+25 bonus</b> — but a rejected word while the core is <b>HOT (75%+)</b> causes a <b>MELTDOWN</b> and scrambles the tray.</li>
+        <li>Stuck for a letter? <b>Shuffle</b> redraws the unselected tiles for 5 points. You have <b>90 seconds</b>. Reach <b>180 points</b> to become a Reactor Master.</li>
       </ol>
       <h3>CONTROLS</h3>
       <ul class="controls">
         <li><kbd>Click</kbd> tile — add its letter</li>
+        <li><kbd>Click</kbd> a picked tile — trim the word back to it</li>
         <li><kbd>Type</kbd> letters — same, by keyboard</li>
-        <li><kbd>Enter</kbd> — spell the word</li>
+        <li><kbd>Enter</kbd> — spell the word (also starts the round)</li>
         <li><kbd>Backspace</kbd> — remove last letter</li>
         <li><kbd>Esc</kbd> — clear the word</li>
+        <li><kbd>Shuffle</kbd> button — redraw unselected tiles, 5 pts</li>
       </ul>
-      <p class="twist">THE TWIST: the chain rule turns every word into the first letter of the next one — plan two words ahead, or the reactor stalls.</p>
+      <p class="twist">THE TWIST: the chain rule turns every word into the first letter of the next one — and every fused letter feeds the reactor core. Plan two words ahead, or the reactor stalls… or melts down.</p>
     </section>
 
     <section id="board-panel" aria-label="Game board">
       <div id="need-line">Spell any word to start the chain.</div>
-      <div id="grid" role="grid" aria-label="Letter grid"></div>
+      <div id="grid" role="grid" aria-label="Letter tray"></div>
       <div id="wordbar">
         <span id="current-word" aria-live="polite"></span>
         <span id="word-hint"></span>
       </div>
       <div id="actions">
         <button id="spell-btn" type="button">Spell it! ⏎</button>
+        <button id="shuffle-btn" type="button">Shuffle −5</button>
         <button id="clear-btn" type="button">Clear ⎋</button>
         <button id="restart-btn" type="button">Restart ↺</button>
       </div>
       <div id="feedback" role="status" aria-live="polite"></div>
+      <div id="reactor-meter" aria-label="Reactor core heat">
+        <div class="meter-head"><span class="core-dot cool" id="core-dot"></span><span>REACTOR CORE</span><span id="meter-status">COOL</span></div>
+        <div class="meter-track"><div id="meter-fill" class="cool"></div></div>
+        <p class="meter-note">Fused letters charge the core. 100% = OVERLOAD +25. A bad word at 75%+ = MELTDOWN.</p>
+      </div>
     </section>
 
     <section id="side-panel" aria-label="Words found">
@@ -68,14 +77,14 @@
 
   <div id="start-screen" class="overlay">
     <div class="overlay-card">
-      <h2>CHAINSPELL REACTOR</h2>
+      <h2>WORDFUSE REACTOR</h2>
       <p class="overlay-sub">A word game with a chain reaction.</p>
       <div class="overlay-rules">
         <p><b>1.</b> Click tiles or type to spell a word of 3+ letters.</p>
         <p><b>2.</b> Every next word must <b>start with the last letter</b> of the word before it.</p>
-        <p><b>3.</b> Spelled tiles fuse away; fresh letters drop in. <b>90 seconds</b> — reach <b>120 points</b>.</p>
+        <p><b>3.</b> Spelled tiles fuse away; fresh letters drop in. Fused letters charge the reactor core — <b>100% overloads for +25</b>, a bad word at <b>75%+</b> melts it down. <b>90 seconds</b> — reach <b>180 points</b>.</p>
       </div>
-      <p class="overlay-controls">Mouse: click tiles &nbsp;·&nbsp; Keyboard: type letters, <b>Enter</b> to spell, <b>Backspace</b> to undo, <b>Esc</b> to clear</p>
+      <p class="overlay-controls">Mouse: click tiles &nbsp;·&nbsp; Keyboard: type letters, <b>Enter</b> to spell, <b>Backspace</b> to undo, <b>Esc</b> to clear &nbsp;·&nbsp; <b>Shuffle</b> redraws the tray for 5 points</p>
       <button id="start-btn" type="button">START THE REACTOR</button>
     </div>
   </div>

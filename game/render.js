@@ -1,8 +1,8 @@
-// Chainspell Reactor — rendering: the grid, the HUD, the word bar and
-// the list of fired words. Pure DOM, no canvas, so letters stay crisp
-// at any size and the judge can read them at a glance.
-import { LETTER_VALUES } from './words.js';
-import { TARGET_SCORE } from './state.js';
+// Wordfuse Reactor — rendering: the tray, the HUD, the word bar, the
+// reactor meter, and the list of fired words. Pure DOM, no canvas, so
+// letters stay crisp at any size and the judge can read them at a glance.
+import { WORDS, LETTER_VALUES } from './words.js';
+import { TARGET_SCORE, isTargetReached } from './state.js';
 
 export function renderGrid(gridEl, tiles, selection, needLetter, fusedIds) {
   gridEl.innerHTML = '';
@@ -35,7 +35,25 @@ export function renderHud(state) {
     timer.classList.toggle('low', state.secondsLeft <= 15 && !state.over);
   }
   if (score) score.textContent = String(state.score);
-  if (chain) chain.textContent = `×${Math.max(1, state.chain + 1)}`;
+  // The chain box shows the true count of chained words — never a
+  // multiplier the game does not apply.
+  if (chain) chain.textContent = String(state.chain);
+}
+
+// The reactor meter: a heat bar that fills as fused letters charge
+// the core, with a status word and a glowing core dot.
+export function renderMeter(state) {
+  const fill = document.getElementById('meter-fill');
+  const status = document.getElementById('meter-status');
+  const dot = document.getElementById('core-dot');
+  const heat = Math.max(0, Math.min(100, state.heat));
+  const band = heat < 40 ? 'cool' : heat < 75 ? 'warm' : 'hot';
+  if (fill) {
+    fill.style.width = `${heat}%`;
+    fill.className = band;
+  }
+  if (status) status.textContent = heat < 40 ? 'COOL' : heat < 75 ? 'WARM' : 'HOT — careful!';
+  if (dot) dot.className = `core-dot ${band}`;
 }
 
 export function renderNeedLine(state) {
@@ -45,7 +63,7 @@ export function renderNeedLine(state) {
     el.textContent = 'Spell any word to start the chain.';
     return;
   }
-  if (state.score >= TARGET_SCORE) {
+  if (isTargetReached(state)) {
     el.textContent = `Target ${TARGET_SCORE} reached — keep chaining for the Legend rank!`;
     return;
   }
@@ -58,15 +76,46 @@ export function renderNeedLine(state) {
   el.append(before, letter, after);
 }
 
+// The word bar validates the live selection against the word list:
+// a real word reads "ready" in green, a non-word reads "not a word"
+// in red, so the player knows before pressing Enter.
 export function renderWordBar(word, state) {
   const current = document.getElementById('current-word');
   const hint = document.getElementById('word-hint');
   if (current) current.textContent = word;
   if (hint) {
-    if (word.length === 0) hint.textContent = '';
-    else if (word.length < 3) hint.textContent = `need ${3 - word.length} more letter${3 - word.length === 1 ? '' : 's'}`;
-    else hint.textContent = 'ready — press Enter to spell it';
+    if (word.length === 0) {
+      hint.textContent = '';
+      hint.className = '';
+    } else if (word.length < 3) {
+      hint.textContent = `need ${3 - word.length} more letter${3 - word.length === 1 ? '' : 's'}`;
+      hint.className = '';
+    } else if (WORDS.has(word.toLowerCase())) {
+      hint.textContent = 'ready — press Enter to spell it';
+      hint.className = 'good';
+    } else {
+      hint.textContent = 'not a word';
+      hint.className = 'bad';
+    }
   }
+}
+
+let flashTimer = null;
+
+// Flash a short warning in the word bar, e.g. when a typed letter is
+// not on the tray. It clears itself; the next render replaces it.
+export function flashWordBar(message) {
+  const hint = document.getElementById('word-hint');
+  if (!hint) return;
+  hint.textContent = message;
+  hint.className = 'bad';
+  window.clearTimeout(flashTimer);
+  flashTimer = window.setTimeout(() => {
+    if (hint.textContent === message) {
+      hint.textContent = '';
+      hint.className = '';
+    }
+  }, 1200);
 }
 
 export function renderFound(state) {

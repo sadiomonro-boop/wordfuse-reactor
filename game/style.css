@@ -1,4 +1,4 @@
-/* Chainspell Reactor — dark reactor-room look, big readable letters. */
+/* Wordfuse Reactor — dark reactor-room look, big readable letters. */
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100%; }
 body {
@@ -89,6 +89,8 @@ kbd {
 #current-word { font-size: 34px; font-weight: 800; letter-spacing: 6px; color: #ffc53d; min-height: 44px; }
 #current-word:empty::before { content: "—"; color: #3d5178; }
 #word-hint { font-size: 14px; color: #8fa3c0; }
+#word-hint.good { color: #4ade80; }
+#word-hint.bad { color: #ff6b6b; }
 #actions { display: flex; justify-content: center; gap: 10px; margin-top: 4px; }
 button {
   font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
@@ -129,7 +131,23 @@ button:hover { filter: brightness(1.2); }
 .overlay-rules b { color: #ffc53d; }
 .overlay-controls { color: #8fa3c0; font-size: 14px; line-height: 1.6; }
 .end-big { font-size: 44px; font-weight: 800; color: #4dd8ff; margin: 10px 0 4px; }
-#end-stats { font-size: 15.5px; line-height: 1.8; color: #d5deec; margin: 10px 0 6px; text-align: left; display: inline-block; }
+#end-stats { font-size: 15.5px; line-height: 1.8; color: #d5deec; margin: 10px 0 6px; text-align: left; display: block; }
+#again-btn { display: block; margin: 14px auto 0; }
+
+/* ---- reactor meter ---- */
+#reactor-meter { margin-top: 16px; padding: 12px 14px; background: #111a2c; border: 1px solid #26365a; border-radius: 10px; }
+.meter-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #e8eef7; }
+#meter-status { margin-left: auto; color: #ffc53d; }
+.core-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.core-dot.cool { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.8); }
+.core-dot.warm { background: #ffc53d; box-shadow: 0 0 10px rgba(255, 197, 61, 0.9); animation: pulse 1s ease-in-out infinite; }
+.core-dot.hot { background: #ff6b6b; box-shadow: 0 0 12px rgba(255, 107, 107, 0.95); animation: pulse 0.5s ease-in-out infinite; }
+.meter-track { height: 14px; margin-top: 8px; background: #0c1220; border: 1px solid #33507e; border-radius: 7px; overflow: hidden; }
+#meter-fill { height: 100%; width: 0%; transition: width 0.3s ease; }
+#meter-fill.cool { background: linear-gradient(90deg, #1d7a4d, #4ade80); }
+#meter-fill.warm { background: linear-gradient(90deg, #b8860b, #ffc53d); }
+#meter-fill.hot { background: linear-gradient(90deg, #a83232, #ff6b6b); }
+.meter-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: #8fa3c0; }
 
 @media (max-width: 900px) {
   #layout { grid-template-columns: 1fr; }

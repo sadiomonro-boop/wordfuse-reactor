@@ -1,10 +1,17 @@
-// Chainspell Reactor — the round state: score, chain, timer, and the
-// rules that judge every submitted word.
+// Wordfuse Reactor — the round state: score, chain, timer, reactor
+// heat, and the rules that judge every submitted word.
 import { WORDS, LETTER_VALUES } from './words.js';
 
 export const ROUND_SECONDS = 90;
-export const TARGET_SCORE = 120;
+export const TARGET_SCORE = 180;
 export const MIN_WORD = 3;
+
+// Reactor core: fused letters charge the core. At 100% it overloads
+// for a bonus; a rejected word while the core is at 75% or hotter
+// melts it down and scrambles the board.
+export const OVERLOAD_AT = 100;
+export const MELTDOWN_AT = 75;
+export const OVERLOAD_BONUS = 25;
 
 export function newRound(seed) {
   return {
@@ -15,27 +22,48 @@ export function newRound(seed) {
     words: [], // { word, points } in the order they were fired
     best: null, // { word, points } best word so far
     secondsLeft: ROUND_SECONDS,
+    heat: 0, // reactor core charge, 0 to 100
     over: false,
     started: false,
   };
 }
 
 // Points for one word: letter values summed, then a length multiplier,
-// then a chain bonus that grows with every linked word.
+// then a chain bonus that grows with the chain AND the word length,
+// so long words beat spamming short ones. `chain` is the chain count
+// before this word fires, so the first word earns no chain bonus.
 export function scoreWord(word, chain) {
   const letters = word.split('').reduce((sum, ch) => sum + (LETTER_VALUES[ch] ?? 1), 0);
   const len = word.length;
   const mult = len <= 3 ? 1 : len === 4 ? 1.5 : len === 5 ? 2 : 2.5;
   const base = Math.round(letters * mult);
-  return base + chain * 10;
+  return base + chain * len;
+}
+
+// Heat a word adds to the reactor core: twice its summed letter
+// values, so a long, rare-letter word charges the core fast.
+export function heatForWord(word) {
+  return word.split('').reduce((sum, ch) => sum + 2 * (LETTER_VALUES[ch] ?? 1), 0);
+}
+
+// Charge the core after a word fires. Returns { overloaded, bonus }:
+// at 100% the core overloads, pays a bonus, and cools back to 25.
+export function chargeReactor(state, word) {
+  state.heat += heatForWord(word);
+  if (state.heat >= OVERLOAD_AT) {
+    state.heat = 25;
+    state.score += OVERLOAD_BONUS;
+    return { overloaded: true, bonus: OVERLOAD_BONUS };
+  }
+  return { overloaded: false, bonus: 0 };
 }
 
 // Rank titles shown at the end of a round.
 export function rankFor(score) {
-  if (score >= 200) return 'Reactor Legend';
+  if (score >= 320) return 'Reactor Legend';
   if (score >= TARGET_SCORE) return 'Reactor Master';
-  if (score >= 70) return 'Chain Adept';
-  if (score >= 30) return 'Apprentice Speller';
+  if (score >= 100) return 'Chain Adept';
+  if (score >= 40) return 'Apprentice Speller';
   return 'Reactor Trainee';
 }
 

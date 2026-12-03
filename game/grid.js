@@ -1,11 +1,12 @@
-// Chainspell Reactor — the letter grid: a seeded draw, and the gravity
+// Wordfuse Reactor — the letter tray: a seeded draw, and the gravity
 // refill that drops fresh letters in after tiles fuse away.
 import { LETTER_BAG } from './words.js';
 
 export const GRID_SIZE = 5;
 
 // mulberry32: a tiny deterministic generator. The round seed fixes the
-// whole letter sequence, so a round never depends on the wall clock.
+// whole letter sequence, so a staged round never depends on the wall
+// clock; live rounds seed from the clock instead.
 export function makeRng(seed) {
   let a = seed >>> 0;
   return function next() {
@@ -22,13 +23,18 @@ export function drawLetter(rng) {
   return bag[Math.floor(rng() * bag.length)];
 }
 
-// Build a fresh 5x5 board. A few vowels are forced in so the board is
-// always playable: the first 8 tiles are A, E, I, O, U, A, E, I.
+// Build a fresh 5x5 tray. A few vowels are forced in so the tray is
+// always playable: the first 8 tiles get vowels, but their order is
+// shuffled from the seed, so no two rounds open with the same row.
 export function buildGrid(seed) {
   const rng = makeRng(seed);
   const tiles = [];
   let id = 0;
-  const vowels = ['A', 'E', 'I', 'O', 'U'];
+  const vowels = ['A', 'E', 'I', 'O', 'U', 'A', 'E', 'I'];
+  for (let i = vowels.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [vowels[i], vowels[j]] = [vowels[j], vowels[i]];
+  }
   for (let row = 0; row < GRID_SIZE; row++) {
     for (let col = 0; col < GRID_SIZE; col++) {
       let letter = drawLetter(rng);
@@ -36,10 +42,10 @@ export function buildGrid(seed) {
       tiles.push({ row, col, letter, id: id++ });
     }
   }
-  return { tiles, rng };
+  return { tiles, rng, seed };
 }
 
-// After a word fuses, its tiles leave the board and the letters above
+// After a word fuses, its tiles leave the tray and the letters above
 // slide down; new letters drop in at the top. Returns the new tile list.
 export function refillGrid(tiles, fusedIds, rng) {
   const keep = tiles.filter((t) => !fusedIds.has(t.id));

@@ -1,4 +1,4 @@
-// Chainspell Reactor — hand-in program (Node 22, standard library only).
+// Wordfuse Reactor — hand-in program (Node 22, standard library only).
 // Copies game/ and screenshots/ from beside this file to /output and
 // writes /output/dossier.json with the vendored make.fun library.
 // Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
